@@ -1,0 +1,7 @@
+{
+ "manifest_version":3,"name":"FeedFix • Study mode","version":"1.0.0",
+ "description":"Filter home feeds using your topics and a local classifier trained by your feedback.",
+ "permissions":["storage","activeTab"],
+ "action":{"default_popup":"popup.html","default_title":"FeedFix"},
+ "content_scripts":[{"matches":["https://www.youtube.com/*","https://www.instagram.com/*","https://www.facebook.com/*"],"js":["model.js","feed.js"]}]
+}

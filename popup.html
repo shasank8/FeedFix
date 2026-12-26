@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>FeedFix</title>
+<style>
+*{box-sizing:border-box}body{width:352px;margin:0;background:#f6f7f2;color:#153632;font:14px system-ui;padding:19px}
+header,label,.row{display:flex;align-items:center;justify-content:space-between}header{font-size:23px;font-weight:800;letter-spacing:-1px}
+input{accent-color:#087760;width:18px;height:18px}
+section{background:#103e39;color:white;border-radius:17px;padding:16px;margin:16px 0}strong{color:#c7f79f;font-size:18px}
+p{margin:6px 0 0;font-size:12px;line-height:1.5}label{font-weight:600;margin:12px 0 6px}
+textarea{width:100%;resize:vertical;border:1px solid #cedbd4;border-radius:10px;padding:10px;font:14px/1.45 system-ui;color:inherit}
+button{cursor:pointer;border:0;background:transparent;color:inherit;padding:8px;font-weight:600}
+#save{width:100%;background:#087760;color:white;border-radius:11px;padding:13px;margin-top:14px}
+small{color:#516960}#status{font-size:12px}
+</style>
+<header>◒ FeedFix<label style="font-size:14px;letter-spacing:0;margin:0">Active <input id="enabled" type="checkbox"></label></header>
+<section><strong id="summary">Home feed filter</strong><p id="hint">Open YouTube, Facebook or Instagram on the web.</p></section>
+<small>Separate topics with commas. Blocked topics win.</small>
+<label for="keep">Topics I want</label><textarea id="keep" rows="2"></textarea>
+<label for="block">Topics to hide</label><textarea id="block" rows="2"></textarea>
+<label>Only show my topics or learned likes<input id="strict" type="checkbox"></label>
+<label>Hide detected Shorts and Reels<input id="shorts" type="checkbox"></label>
+<button id="save">Apply to all three sites</button>
+<div class="row"><span id="status" role="status">Learns on this device</span><button id="forget">Reset learning</button></div>
+<script src="model.js"></script><script src="popup.js"></script>
