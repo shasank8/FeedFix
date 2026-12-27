@@ -1,10 +1,31 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>FeedFix</title><link rel="stylesheet" href="ui.css"></head>
-<body class="popup">
-<header><div class="brand"><i class="logo"></i>FeedFix</div><label><input type="checkbox" id="enabled"> Active</label></header>
-<section class="hero"><small id="site"></small><h1 id="summary">Your feed</h1><div class="row"><span id="running"></span><button id="pause">Pause 15 min</button></div></section>
-<label>Default mode<select id="mode"></select></label>
-<div class="row"><small>Schedules override the default</small><button id="undo">Undo last</button></div>
-<button class="primary" id="open">Dashboard & preferences ↗</button>
-<footer><div class="row"><b>Scroll time today</b><strong id="time">0m 0s</strong></div>
-<small id="details"></small><br><small>Estimated across active feeds · This device</small></footer>
-<script src="model.js"></script><script src="ui.js"></script><script src="popup.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>FeedFix</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="popup">
+    <header>
+      <div class="brand"><i class="logo"></i>FeedFix</div>
+      <label><input type="checkbox" id="enabled" /> Active</label>
+    </header>
+    <section class="hero">
+      <small id="site"></small>
+      <h1 id="summary">Your feed</h1>
+      <div class="row"><span id="running"></span><button id="pause">Pause 15 min</button></div>
+    </section>
+    <label>Default mode<select id="mode"></select></label>
+    <div class="row">
+      <small>Schedules override the default</small><button id="undo">Undo last</button>
+    </div>
+    <button class="primary" id="open">Dashboard & preferences ↗</button>
+    <footer>
+      <div class="row"><b>Scroll time today</b><strong id="time">0m 0s</strong></div>
+      <small id="details"></small><br /><small>Estimated across active feeds · This device</small>
+    </footer>
+    <script src="model.js"></script>
+    <script src="ui.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

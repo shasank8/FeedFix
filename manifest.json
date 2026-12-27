@@ -1,9 +1,27 @@
 {
- "manifest_version":3,"name":"FeedFix — Your Feed, Your Algorithm","version":"2.0.0","version_name":"2.0.0 preview",
- "description":"Choose topics, schedule focus modes and track scrolling across three feeds. All processing stays local.",
- "permissions":["storage","activeTab"],
- "background":{"service_worker":"worker.js"},
- "options_page":"dashboard.html",
- "action":{"default_popup":"popup.html","default_title":"FeedFix"},
- "content_scripts":[{"matches":["https://www.youtube.com/*","https://www.instagram.com/*","https://www.facebook.com/*"],"js":["model.js","adapters/youtube.js","adapters/instagram.js","adapters/facebook.js","feed.js"]}]
+  "manifest_version": 3,
+  "name": "FeedFix — Your Feed, Your Algorithm",
+  "version": "2.0.0",
+  "version_name": "2.0.0 preview",
+  "description": "Choose topics, schedule focus modes and track scrolling across three feeds. All processing stays local.",
+  "permissions": ["storage", "activeTab"],
+  "background": { "service_worker": "worker.js" },
+  "options_page": "dashboard.html",
+  "action": { "default_popup": "popup.html", "default_title": "FeedFix" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://www.instagram.com/*",
+        "https://www.facebook.com/*"
+      ],
+      "js": [
+        "model.js",
+        "adapters/youtube.js",
+        "adapters/instagram.js",
+        "adapters/facebook.js",
+        "feed.js"
+      ]
+    }
+  ]
 }
