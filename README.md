@@ -1,6 +1,6 @@
 # FeedFix · Your Feed, Your Algorithm
 
-**2.0.0 developer preview for desktop Chrome** · [Stable v1 release](https://github.com/shasank8/FeedFix/releases/tag/v1.0.0) · [Changes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Architecture and tests](ARCHITECTURE.md)
+**2.0.0 for desktop Chrome** · [Previous v1 release](https://github.com/shasank8/FeedFix/releases/tag/v1.0.0) · [Changes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Architecture and tests](ARCHITECTURE.md)
 
 You open YouTube for a data structures lecture. Your home page still reflects last weekend's cricket matches and music. How can you focus on today's goal without spending the next hour training three different recommendation systems?
 
@@ -15,15 +15,15 @@ FeedFix filters posts already loaded in your browser. You can set priorities, gi
 
 ChatGPT is credited here and in Git commit metadata. It has no linked GitHub contributor account in this project.
 
-## Try the preview
+## Install FeedFix v2
 
-1. [Download the v2 branch ZIP](https://github.com/shasank8/FeedFix/archive/refs/heads/codex/feedfix-v2.zip) and extract it. The preview is under review. The main branch still contains v1.
+1. [Download the v2 release ZIP](https://github.com/shasank8/FeedFix/releases/download/v2.0.0/FeedFix-v2.0.0.zip) and extract it.
 2. Use a separate Chrome profile or disable v1 before loading v2. Two copies can place duplicate controls on a page.
 3. Visit `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the extracted folder containing `manifest.json`. Leave this folder in place.
 4. Pin FeedFix from the Extensions menu and refresh open feed tabs. Start with [YouTube](https://www.youtube.com/).
 5. Scroll for a few seconds and click the extension icon. **Scroll time today** appears at the bottom, including a site breakdown. Counters can take a few seconds to update.
 
-A separate installation starts with fresh preferences. In-place upgrades retaining the same extension ID migrate v1 preferences to **Shared → Custom**. This changes stored data, so use a separate profile for reversible preview testing.
+A separate installation starts with fresh preferences. In-place upgrades retaining the same extension ID migrate v1 preferences to **Shared → Custom**. This changes stored data, so use a separate profile for testing before an upgrade.
 
 ## Set your priorities
 
@@ -51,10 +51,10 @@ Pick Study, Placement, Startup, Focus, Entertainment or Custom. All are editable
 
 ## Current limitations
 
-This is an early preview. The small English topic model can misread slang or ambiguous titles. It cannot inspect audio, images or video. The per-post fallback identity uses text when no stable link is available. Creator detection depends on available markup. Layout changes, private feeds, infinite scrolling and missing text can cause missed posts. Support targets desktop web cards, including some search results, recommendations and short-form shelves. Full-screen Shorts/Reels players and native apps are outside scope.
+The small English topic model can misread slang or ambiguous titles. It cannot inspect audio, images or video. The per-post fallback identity uses text when no stable link is available. Creator detection depends on available markup. Layout changes, private feeds, infinite scrolling and missing text can cause missed posts. Support targets desktop web cards, including some search results, recommendations and short-form shelves. Full-screen Shorts/Reels players and native apps are outside scope.
 
 ## Verification
 
-The preview was exercised as an unpacked extension in isolated Chromium. Simulated YouTube, Instagram and Facebook feeds covered dynamic cards, scroll counting and idle periods. A signed-out live YouTube search displayed controls on 12 detected video cards. Signed-in feeds, live Instagram and Facebook, and full cross-site ranking were not verified. See [test instructions](ARCHITECTURE.md#tests).
+Version 2 was tested as an unpacked extension in isolated Chromium. Simulated YouTube, Instagram and Facebook feeds covered dynamic cards, scroll counting and idle periods. A signed-out live YouTube search displayed controls on 12 detected video cards. Signed-in feeds, live Instagram and Facebook, and full cross-site ranking were not verified. See [test instructions](ARCHITECTURE.md#tests).
 
 Report unexpected behavior in [Issues](https://github.com/shasank8/FeedFix/issues) with the site, action and expected result. Remove private details from screenshots.
