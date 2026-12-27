@@ -42,9 +42,10 @@ async function handle(m) {
       break;
     case "erase":
       await db.clear();
-      await db.set({ config: FF.migrate() });
+      await db.set({ config: { ...FF.migrate(), enabled: false, generation: crypto.randomUUID() } });
       return;
     case "metrics": {
+      if (!c.enabled || m.generation !== c.generation) return;
       const { stats = {} } = await db.get("stats");
       const day = FF.dateKey(new Date()),
         days = (stats[day] ??= {});

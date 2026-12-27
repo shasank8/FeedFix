@@ -14,4 +14,4 @@ The content scripts are limited to www.youtube.com, www.instagram.com and www.fa
 
 ## Your controls
 
-In Feedback, remove one decision or reset the selected profile's decisions and legacy scores. Data & privacy lets you export preferences or erase all profiles, decisions and statistics. Default settings are recreated and new activity can be counted again. Disable or remove the extension to stop it. Export files contain your topic choices and schedules. Delete downloaded copies separately. Use separate Chrome profiles on shared devices.
+In Feedback, remove one decision or reset the selected profile's decisions and legacy scores. Data & privacy lets you export preferences or erase all profiles, decisions and statistics. After erasure, filtering and counting stay off until you turn Active back on. Disable or remove the extension to stop it. Export files contain your topic choices and schedules. Delete downloaded copies separately. Use separate Chrome profiles on shared devices.

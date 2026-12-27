@@ -179,7 +179,7 @@
     items = [];
     const elapsed = ms;
     ms = 0;
-    send({ type: "metrics", site, items: batch, ms: elapsed }).catch(() => {});
+    send({ type: "metrics", generation: config.generation, site, items: batch, ms: elapsed }).catch(() => {});
   }
   function scroll(e) {
     if (!e.isTrusted || paused || document.hidden || !document.hasFocus()) return;

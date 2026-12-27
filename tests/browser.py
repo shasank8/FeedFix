@@ -77,7 +77,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     dashboard.click('[data-view="privacy"]')
     dashboard.once("dialog",lambda d:d.accept())
     dashboard.click("#erase")
-    dashboard.wait_for_timeout(600)
+    dashboard.wait_for_timeout(2700)
+    assert read("async()=> (await chrome.storage.local.get('config')).config.enabled") is False
     assert not read("async()=> (await chrome.storage.local.get('stats')).stats")
     assert not errors,errors
     ctx.close()
