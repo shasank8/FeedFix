@@ -1,25 +1,36 @@
-const $=id=>document.getElementById(id)
-const fields=["enabled","strict","shorts","keep","block"]
-const prop=k=>typeof defaults[k]==="boolean"?"checked":"value"
-chrome.storage.local.get(defaults,c=>{
- for(const k of fields)$(k)[prop(k)]=c[k]
+let profile,site,tab
+async function refresh(){
+ const c=await send({type:"read"})
+ theme(c.theme)
+ const info=await chrome.tabs.sendMessage(tab.id,{type:"status"}).catch(()=>null)
+ site=info?.site||"youtube"
+ profile=c.shared?"shared":site
+ const p=c.profiles[profile]
+ $("site").textContent=(info?site:"No supported tab")+" · "+profile+" profile"
+ $("mode").disabled=$("undo").disabled=!info&&!c.shared
+ $("mode").value=p.mode
+ $("enabled").checked=c.enabled
+ $("summary").textContent=info?info.hidden+" hidden of "+info.count:"Open a feed"
+ $("running").textContent=!c.enabled?"Filtering off":c.pause>Date.now()?"Paused until "+new Date(c.pause).toLocaleTimeString():FF.active(p)+" mode"
+ $("pause").textContent=c.pause>Date.now()?"Resume":"Pause 15 min"
+ $("pause").onclick=()=>save({pause:c.pause>Date.now()?0:Date.now()+900000})
+ $("undo").disabled||=!p.events.length
+ await clock()
+}
+async function clock(){
+ const {stats={}}=await chrome.storage.local.get("stats")
+ const today=stats[FF.dateKey(new Date())]||{}
+ $("time").textContent=duration(total(Object.values(today),"ms"))
+ $("details").textContent=infoLabel(today)
+}
+function infoLabel(today){return FF.sites.map((s,i)=>["YT","IG","FB"][i]+" "+duration(today[s]?.ms||0)).join(" · ")}
+const save=values=>send({type:"settings",values})
+$("open").onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL("dashboard.html#"+site)})
+$("mode").onchange=e=>send({type:"mode",profile,mode:e.target.value})
+$("enabled").onchange=e=>save({enabled:e.target.checked})
+$("undo").onclick=()=>send({type:"undo",profile})
+options($("mode"),Object.keys(FF.modes))
+chrome.tabs.query({active:true,currentWindow:true}).then(([t])=>{
+ tab=t;refresh()
+ chrome.storage.onChanged.addListener(ch=>{if(ch.config)setTimeout(refresh,200);if(ch.stats)clock()})
 })
-async function update(){
- const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
- try{
- const info=await chrome.tabs.sendMessage(tab.id,{stats:true})
- $("summary").textContent=info.count+" hidden on this page"
- $("hint").textContent=info.home?"Use the buttons beside posts to teach your filter.":"Visit the home feed to filter posts."
- }catch{$("hint").textContent="Open a supported home feed. Reload existing tabs after installation."}
-}
-$("save").onclick=async()=>{
- await chrome.storage.local.set(Object.fromEntries(fields.map(k=>[k,$(k)[prop(k)]])))
- $("status").textContent="Preferences saved ✓"
- setTimeout(update,500)
-}
-$("forget").onclick=async()=>{
- await chrome.storage.local.set({weights:{}})
- $("status").textContent="Learning cleared"
- setTimeout(update,500)
-}
-update()

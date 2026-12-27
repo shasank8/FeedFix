@@ -1,76 +1,174 @@
-const yt=location.hostname.includes("youtube"),ig=location.hostname.includes("instagram")
-const selector=yt?"ytd-browse ytd-rich-item-renderer,ytd-browse ytd-rich-section-renderer":ig?"main article":'[role="feed"] > div'
-let cfg, timer, count=0
-const records=new Map()
-function reset(el,r){
- r.bar.remove()
- if(r.stack)el.style.setProperty("flex-direction",r.direction,r.directionPriority)
- if(r.hidden)el.style.setProperty("display",r.display,r.priority)
- records.delete(el)
-}
-function scan(){
- if(!cfg)return
- const home=location.pathname==="/"||(!yt&&!ig&&location.pathname==="/home.php")
- const cards=new Set(cfg.enabled&&home?document.querySelectorAll(selector):[])
- if(yt)for(const el of cards)if(el.parentElement?.closest("ytd-rich-section-renderer"))cards.delete(el)
- for(const [el,r] of records)if(!cards.has(el))reset(el,r)
- count=0
- for(const el of cards){
- const title=yt?el.querySelector("#video-title, .yt-lockup-metadata-view-model__title, h3"):el
- const s=(title?.textContent||"").trim().slice(0,900)
- const short=yt?!!el.querySelector('a[href^="/shorts/"],ytd-rich-shelf-renderer[is-shorts]'):!!el.querySelector('a[href*="/reel/"],a[href*="/reels/"]')
- const shelf=el.matches("ytd-rich-section-renderer")
- const reason=cfg.shorts&&short?(yt?"Shorts":"Reel"):s&&!shelf?classify(s,cfg):""
- const old=records.get(el)
- if(old&&old.s===s&&old.reason===reason&&old.bar.isConnected){
- if(old.hidden)count++
- continue
+(()=>{
+ const site=location.hostname.split(".")[1], adapter=FF.adapters[site]
+ const send=m=>chrome.runtime.sendMessage(m).then(r=>{if(r?.error)throw Error(r.error);return r?.value})
+ const records=new Map(),seen=new Set(),pending=new Set(),cache=new Map()
+ let config,profile,p,plan,stamp="",timer,items=[],ms=0,last=0,route=location.pathname,paused=true
+ const supported=()=>site==="youtube"?/^\/($|watch$|results$|feed\/|shorts\/)/.test(location.pathname):
+   /^\/($|home.php|explore\/|reels?\/|watch\/|search\/)/.test(location.pathname)
+ function hash(s){
+  let a=2166136261,b=5381
+  for(const c of s){a=Math.imul(a^c.charCodeAt(0),16777619);b=Math.imul(b,33)^c.charCodeAt(0)}
+  return site+":"+a+":"+b
  }
- if(old)reset(el,old)
- if(!reason&&(!s||shelf))continue
- const bar=document.createElement("div")
- bar.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font:12px system-ui;color:#758392;padding:5px 8px;box-sizing:border-box;max-width:100%"
- if(shelf)bar.style.flex="0 0 100%"
- const r={bar,s,reason,hidden:!!reason,display:el.style.display,priority:el.style.getPropertyPriority("display")}
- records.set(el,r)
- function button(name,fn){
- const b=document.createElement("button")
- b.textContent=name
- b.style.cssText="border:1px solid #96a9ac66;background:#edf8f4;color:#185747;border-radius:14px;padding:4px 9px;cursor:pointer;font:12px system-ui"
- b.onclick=e=>{e.stopPropagation();fn(b)}
- bar.append(b)
+ function clear(el){
+  const r=records.get(el)
+  if(!r)return
+  r.host.remove()
+  for(const [key,value,priority] of r.before)el.style.setProperty(key,value,priority)
+  records.delete(el)
  }
- bar.append(reason?"FeedFix · "+reason:"FeedFix")
- if(reason){
- count++
- el.style.setProperty("display","none","important")
- button("Show",b=>{
- r.hidden=!r.hidden
- el.style.setProperty("display",r.hidden?"none":r.display,r.hidden?"important":r.priority)
- b.textContent=r.hidden?"Show":"Hide"
- scan()
+ function draw(el,item,result){
+  const {reason,topic,confidence,relevance,detail}=result
+  const host=document.createElement("div")
+  host.dataset.feedfix="2"
+  const shadow=host.attachShadow({mode:"closed"})
+  const style=document.createElement("style")
+  style.textContent=":host{display:block;width:100%;flex:0 0 100%;box-sizing:border-box}div{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font:12px/1.45 system-ui;padding:6px;color:#568e83}button{background:#e3f6ef;color:#124a40;border:1px solid #95cbbd;border-radius:12px;font:inherit;padding:3px 8px;cursor:pointer}button:hover{background:#c1efdf}button:focus-visible{outline:3px solid #5284ed}[hidden]{display:none}span{color:#18554d;background:#e3f6ef;padding:4px;border-radius:4px}"
+  const bar=document.createElement("div"),extra=document.createElement("div")
+  extra.hidden=true
+  shadow.append(style,bar,extra)
+  const before=["display","order","flex-direction"].map(k=>[k,el.style.getPropertyValue(k),el.style.getPropertyPriority(k)])
+  const r={host,before,item,result,hidden:!!reason}
+  records.set(el,r)
+  const message=document.createElement("span")
+  message.textContent=reason||topic+" · "+relevance+"/100"
+  message.title="Estimated relevance. Topic confidence "+confidence+"%."
+  bar.append(message)
+  const btn=(parent,label,fn)=>{
+   const b=document.createElement("button")
+   b.textContent=label
+   b.onclick=async e=>{
+    e.stopPropagation();e.preventDefault()
+    if(!e.isTrusted)return
+    try{await fn(b)}catch{message.textContent="Reload the page to reconnect"}
+   }
+   parent.append(b)
+  }
+  const feedback=(action,value="")=>{
+   const event={action,id:item.id,site,value,topic,caption:item.text.slice(0,70)}
+   if(action==="more"||action==="less")event.v=item.a.v
+   return send({type:"feedback",profile,event})
+  }
+  if(reason){
+   el.style.setProperty("display","none","important")
+   btn(bar,"Show",b=>{
+    r.hidden=!r.hidden
+    el.style.setProperty("display",r.hidden?"none":before[0][1],r.hidden?"important":before[0][2])
+    b.textContent=r.hidden?"Show":"Hide"
+   })
+   btn(bar,"Why was this hidden?",()=>{message.textContent=reason+" · "+(detail||topic)+" · topic estimate "+confidence+"%"})
+  }else{
+   btn(bar,"Hide this post",()=>feedback("hide"))
+   btn(bar,"Less like this",()=>feedback("less"))
+  }
+  btn(bar,"FeedFix ⋯",()=>{extra.hidden=!extra.hidden})
+  btn(extra,"More like this",()=>feedback("more"))
+  btn(extra,"Always show",()=>feedback("always"))
+  btn(extra,"Block topic",()=>{
+   const value=FF.clean(prompt("Topic to block in this profile",topic==="other"?"":topic)).slice(0,80)
+   if(value)return feedback("topic",value)
+  })
+  if(item.creator)btn(extra,"Block creator",()=>feedback("creator",item.creator))
+  if(p.events.length)btn(reason?bar:extra,"Undo last",()=>send({type:"undo",profile}))
+  if(site==="youtube"&&!reason){
+   el.style.setProperty("flex-direction","column","important")
+   if(plan.rank&&el.matches("ytd-rich-item-renderer"))el.style.setProperty("order",String(100-relevance),"important")
+   el.append(host)
+  }else el.before(host)
+ }
+ function inspect(el){
+  if(!el.isConnected||paused)return clear(el)
+  const data=adapter.read(el)
+  const text=data?.text?.trim().slice(0,900)
+  if(!text)return clear(el)
+  const creator=data.creator?.trim().slice(0,90)||""
+  const id=hash(data.link||creator+"|"+text)
+  const old=records.get(el)
+  if(old?.host.isConnected&&old.item.id===id&&old.item.text===text&&old.item.creator===creator&&old.item.short===data.short)return
+  clear(el)
+  if(!cache.has(text)){
+   cache.set(text,FF.analyze(text,plan.semantic))
+   if(cache.size>600)cache.delete(cache.keys().next().value)
+  }
+  const item={id,text,site,creator,a:cache.get(text),short:data.short}
+  const result=FF.decide(item,p,plan)
+  if(data.shelf&&!result.reason)return
+  draw(el,item,result)
+  if(!seen.has(id)){
+   seen.add(id);if(seen.size>3000)seen.delete(seen.values().next().value)
+   items.push({topic:result.topic,aligned:result.aligned,reason:result.reason})
+  }
+ }
+ function flush(){
+  if(!items.length&&!ms)return
+  const batch=items;items=[]
+  const elapsed=ms;ms=0
+  send({type:"metrics",site,items:batch,ms:elapsed}).catch(()=>{})
+ }
+ function scroll(e){
+  if(!e.isTrusted||paused||document.hidden||!document.hasFocus())return
+  const now=performance.now()
+  if(last&&now-last<1500)ms+=Math.round(now-last)
+  last=now
+ }
+ document.addEventListener("scroll",scroll,{capture:true,passive:true})
+ window.addEventListener("blur",()=>{last=0;flush()})
+ window.addEventListener("pagehide",flush)
+ function run(){
+  timer=0
+  for(const [el,r] of records)if(!el.isConnected)clear(el);else if(!r.host.isConnected)pending.add(el)
+  let n=0
+  for(const el of pending){
+   pending.delete(el);inspect(el)
+   if(++n>=50)break
+  }
+  if(pending.size)schedule()
+ }
+ function schedule(){if(!timer)timer=setTimeout(run,100)}
+ function update(force=false){
+  if(!config)return
+  profile=config.shared?"shared":site
+  p=config.profiles[profile]
+  const mode=FF.active(p)
+  paused=!supported()||!config.enabled||config.pause>Date.now()
+  const key=location.pathname+mode+paused+new Date().getDay()
+  if(!force&&stamp===key)return
+  stamp=key;route=location.pathname;last=0
+  plan=p.plans[mode]
+  pending.clear();cache.clear()
+  for(const el of records.keys())clear(el)
+  if(!paused){document.querySelectorAll(adapter.selector).forEach(el=>pending.add(el));schedule()}
+ }
+ const observer=new MutationObserver(changes=>{
+  if(route!==location.pathname)update()
+  if(paused)return
+  for(const m of changes){
+   const target=m.target.nodeType===1?m.target:m.target.parentElement
+   const parent=target?.closest(adapter.selector)
+   if(parent)pending.add(parent)
+   for(const node of m.addedNodes)if(node.nodeType===1&&!node.dataset.feedfix){
+    if(node.matches(adapter.selector))pending.add(node)
+    else if(!parent)node.querySelectorAll(adapter.selector).forEach(el=>pending.add(el))
+   }
+  }
+  schedule()
  })
- }
- if(s&&!shelf)for(const [name,label] of [["More like this",1],["Less like this",-1]])button(name,b=>{
- chrome.storage.local.set({weights:train({...cfg.weights},s,label)})
- b.textContent="Learned ✓"
+ observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["href"]})
+ chrome.storage.onChanged.addListener(changes=>{
+  if(changes.config){
+   if(!changes.config.newValue){items=[];ms=0;seen.clear();return}
+   config=changes.config.newValue;update(true)
+  }
  })
- if(yt&&!reason){
- r.stack=true
- r.direction=el.style.flexDirection
- r.directionPriority=el.style.getPropertyPriority("flex-direction")
- el.style.setProperty("flex-direction","column","important")
- bar.style.width="100%"
- el.append(bar)
- }else el.before(bar)
- }
-}
-function schedule(){if(!timer)timer=setTimeout(()=>{timer=null;scan()},250)}
-chrome.storage.local.get(defaults,v=>{cfg=v;scan()})
-chrome.storage.onChanged.addListener(()=>chrome.storage.local.get(defaults,v=>{cfg=v;scan()}))
-chrome.runtime.onMessage.addListener((m,s,reply)=>reply({count,home:location.pathname==="/",cards:records.size}))
-new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,characterData:true})
-setInterval(scan,3000)
-
-
-
+ chrome.runtime.onMessage.addListener((m,s,reply)=>{
+  if(m.type==="status"){
+   flush()
+   reply({site,hidden:[...records.values()].filter(r=>r.hidden).length,count:records.size})
+  }
+ })
+ send({type:"read"}).then(c=>{config=c;update(true)})
+ const interval=setInterval(()=>{
+  if(!chrome.runtime.id){observer.disconnect();clearInterval(interval);for(const el of records.keys())clear(el);return}
+  update();flush()
+ },2000)
+})()

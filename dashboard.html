@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FeedFix • Dashboard</title><link rel="stylesheet" href="ui.css"></head>
+<body><main>
+<header><div class="brand"><i class="logo"></i>FeedFix <small>2.0 preview</small></div>
+<div class="row"><label><input type="checkbox" id="shared"> Shared profile</label><select id="profile" aria-label="Profile"></select><select id="theme" aria-label="Color theme"><option value="auto">System theme</option><option value="light">Light</option><option value="dark">Dark</option></select></div></header>
+<nav aria-label="Dashboard"><button data-view="overview">Overview</button><button data-view="editor">My algorithm</button><button data-view="history">Feedback</button><button data-view="privacy">Data & privacy</button></nav>
+<div id="overview" class="grid">
+<section class="hero full"><div class="row"><div><small id="scope"></small><h1>Your feed, your algorithm</h1><p id="modeLabel"></p></div><button id="edit">Tune my feed →</button></div>
+<div class="metrics" id="metrics"></div></section>
+<section><h2>Content by topic</h2><p>Estimated from available text</p><div id="topics"></div></section>
+<section><h2>Why posts were hidden</h2><p>First decision for each analyzed card</p><div id="reasons"></div></section>
+<section><h2>Across platforms</h2><p>Analyzed · Hidden · Estimated scroll time</p><div id="platforms"></div></section>
+<section><h2>Study & focus trend</h2><p>Estimated share matching your preferred topics each day. This measures feed alignment, not productivity.</p><div id="trend"></div></section>
+<small class="full">All profiles · Up to 30 recorded days. Counts include cards loaded off screen and repeat visits after reload. Scroll time counts gaps under 1.5 seconds between scroll events in a focused, visible feed while filtering is active.</small>
+</div>
+<div id="editor" hidden class="grid">
+<section class="full"><h2>Describe your feed</h2><p>Offline English commands support show, reduce, hide and allow on weekends. Check the draft before saving.</p>
+<textarea id="ask" aria-label="Feed instructions" rows="3" placeholder="Show me 60% coding, 40% AI. Reduce gaming, hide celebrity gossip and allow some entertainment on weekends."></textarea>
+<button class="soft" id="preview">Preview Custom mode</button> <span id="previewNote" role="status"></span></section>
+<section><h2>Topic priorities</h2>
+<label>Editing mode<select id="mode"></select></label>
+<p>Changing modes loads its saved settings. Save drafts before switching.</p>
+<div id="weights"></div><div class="row"><button id="add">+ Topic</button><b id="sum"></b></div>
+<p>Percentages guide relative relevance. Actual availability varies.</p>
+<label>Hide these topics<input id="block" placeholder="pranks, celebrity gossip"></label>
+<label>Reduce priority<input id="reduce" placeholder="gaming"></label>
+<label>Allow on weekends<input id="weekend" placeholder="entertainment"></label>
+<label><input id="strict" type="checkbox"> Only preferred topics and learned likes</label>
+<label><input id="shorts" type="checkbox"> Hide detected Shorts and Reels</label>
+<label><input id="rank" type="checkbox"> Rank supported YouTube home cards</label>
+<label><input id="semantic" type="checkbox"> Use local topic classifier</label>
+</section>
+<section><h2>When to apply</h2><label>Default mode<select id="base"></select></label>
+<p>Schedules take priority in local time. The last matching schedule wins. Split overnight periods at midnight.</p>
+<div id="rules"></div>
+<h3>Add a schedule</h3>
+<label>Scheduled mode<select id="scheduleMode"></select></label>
+<div class="row"><label>From<input type="date" id="from"></label><label>Through<input type="date" id="until"></label></div>
+<div class="row"><label>Start<input type="time" id="start" value="08:00"></label><label>End<input type="time" id="end" value="18:00"></label></div>
+<div id="days" class="row"></div><button id="schedule">+ Add to draft</button>
+<p>For exams, choose an end date and add a schedule for Custom mode. Keep your usual mode as the default.</p>
+</section>
+<section class="full row"><span id="draft"></span><button class="primary" id="apply">Approve & save</button></section>
+</div>
+<section id="history" hidden><div class="row"><h2>Feedback history</h2><button id="reset">Reset learning & decisions</button></div><p>Latest 250 decisions per profile. Removing a decision recalculates the filter. Undo last always removes the newest decision in this profile.</p><div id="events"></div></section>
+<section id="privacy" hidden><h2>Local data</h2><p>Settings, recent feedback and daily counters stay in this Chrome profile. Feedback can contain excerpts from posts. Exports include modes, topic lists and schedules only.</p>
+<div class="row"><button id="export">Export preferences</button><label>Import preferences<input id="import" type="file" accept=".json"></label></div>
+<h3>Start over</h3><p>Erase all profiles, saved decisions, migrated weights, schedules and statistics. Default filtering will restart.</p><button id="erase">Erase local data</button></section>
+<div id="notice" role="status"></div></main>
+<script src="model.js"></script><script src="ui.js"></script><script src="dashboard.js"></script></body></html>
