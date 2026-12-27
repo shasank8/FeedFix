@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 preview · awaiting review
+## 2.0.0
 
 - Replaced v1 shared, one-click word scoring with a local topic classifier, cosine similarity, weighted targets, confidence indicators and reversible history. One negative vote lowers relevance without hiding related posts on its own.
 - Added individual hides, creator and topic blocks, persistent post exceptions, explanations, undo and per-profile reset.

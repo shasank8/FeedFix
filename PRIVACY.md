@@ -1,4 +1,4 @@
-# FeedFix privacy notice · v2 preview
+# FeedFix privacy notice · v2
 
 FeedFix runs locally. There is no FeedFix account, backend, analytics endpoint, advertising SDK or API key. The extension does not send feed text or decisions to any server. The websites you open still handle their own network traffic.
 

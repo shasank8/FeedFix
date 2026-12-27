@@ -1,4 +1,4 @@
-# FeedFix 2.0 preview architecture
+# FeedFix 2.0 architecture
 
 ## What the v1 review found
 
