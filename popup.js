@@ -24,6 +24,8 @@ async function refresh() {
 async function clock() {
   const { stats = {} } = await chrome.storage.local.get("stats");
   const today = stats[FF.dateKey(new Date())] || {};
+  for (const k of ["screen", "watch"])
+    $(k).textContent = duration(Object.values(today).reduce((n, r) => n + (r[k] || 0), 0));
   $("time").textContent = duration(total(Object.values(today), "ms"));
   $("details").textContent = infoLabel(today);
 }

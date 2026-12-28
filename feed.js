@@ -6,6 +6,66 @@
       if (r?.error) throw Error(r.error);
       return r?.value;
     });
+  const focus = new Attention();
+  let activity = performance.now(),
+    attention = {},
+    reminder;
+  for (const name of ["pointerdown", "keydown", "wheel", "touchstart", "pointermove"])
+    document.addEventListener(
+      name,
+      (e) => {
+        if (e.isTrusted) activity = performance.now();
+      },
+      { passive: true, capture: true },
+    );
+  function remind() {
+    reminder?.remove();
+    reminder = document.createElement("aside");
+    reminder.setAttribute("role", "status");
+    reminder.style.cssText =
+      "position:fixed;right:20px;bottom:20px;max-width:320px;padding:20px;background:#103e38;color:#fff;font:15px/1.5 system-ui;border-radius:18px;z-index:2147483647";
+    reminder.textContent =
+      "FeedFix · " + config.breakMinutes + " min of scrolling. Time to look away?";
+    const b = document.createElement("button");
+    b.textContent = "Dismiss";
+    b.style.cssText =
+      "display:block;margin-top:10px;padding:8px 14px;border-radius:10px;background:#c9f581;color:#12332d;cursor:pointer";
+    b.onclick = () => reminder.remove();
+    reminder.append(b);
+    document.body.append(reminder);
+  }
+  function tick() {
+    const now = performance.now();
+    const active = !paused && document.hasFocus() && !document.hidden;
+    const media = active
+      ? [...document.querySelectorAll("video")].filter((v) => {
+          const r = v.getBoundingClientRect();
+          return (
+            !v.paused &&
+            r.width >= 100 &&
+            r.height >= 70 &&
+            r.bottom > 0 &&
+            r.top < innerHeight &&
+            r.left < innerWidth &&
+            r.right > 0
+          );
+        })
+      : [];
+    const result = focus.sample(
+      now,
+      active,
+      media,
+      now - activity,
+      /^\/(shorts|reels?)\//.test(location.pathname) ? location.pathname : null,
+      config?.breakMinutes ?? 10,
+    );
+    for (const k of ["screen", "watch", "clips"])
+      if (result[k]) attention[k] = (attention[k] || 0) + result[k];
+    if (result.prompt) {
+      attention.breaks = (attention.breaks || 0) + 1;
+      remind();
+    }
+  }
   const records = new Map(),
     seen = new Set(),
     pending = new Set(),
@@ -163,7 +223,15 @@
       cache.set(text, FF.analyze(text, plan.semantic));
       if (cache.size > 600) cache.delete(cache.keys().next().value);
     }
-    const item = { id, text, site, creator, a: cache.get(text), short: data.short };
+    const item = {
+      id,
+      link: data.link,
+      text,
+      site,
+      creator,
+      a: cache.get(text),
+      short: data.short,
+    };
     const result = FF.decide(item, p, plan);
     if (data.shelf && !result.reason) return;
     draw(el, item, result);
@@ -174,22 +242,36 @@
     }
   }
   function flush() {
-    if (!items.length && !ms) return;
+    if (!config || (!items.length && !ms && !Object.keys(attention).length)) return;
     const batch = items;
     items = [];
     const elapsed = ms;
     ms = 0;
-    send({ type: "metrics", generation: config.generation, site, items: batch, ms: elapsed }).catch(() => {});
+    send({
+      type: "metrics",
+      generation: config.generation,
+      site,
+      attention,
+      items: batch,
+      ms: elapsed,
+    }).catch(() => {});
+    attention = {};
   }
   function scroll(e) {
     if (!e.isTrusted || paused || document.hidden || !document.hasFocus()) return;
     const now = performance.now();
-    if (last && now - last < 1500) ms += Math.round(now - last);
+    activity = now;
+    if (last && now - last < 1500) {
+      ms += Math.round(now - last);
+      focus.moved(now, now - last);
+    }
     last = now;
   }
   document.addEventListener("scroll", scroll, { capture: true, passive: true });
   window.addEventListener("blur", () => {
     last = 0;
+    focus.last = null;
+    focus.scroll = 0;
     flush();
   });
   window.addEventListener("pagehide", flush);
@@ -217,6 +299,10 @@
     paused = !supported() || !config.enabled || config.pause > Date.now();
     const key = location.pathname + mode + paused + new Date().getDay();
     if (!force && stamp === key) return;
+    if (paused) {
+      focus.reset();
+      reminder?.remove();
+    }
     stamp = key;
     route = location.pathname;
     last = 0;
@@ -260,11 +346,34 @@
         seen.clear();
         return;
       }
+      if (config?.generation !== changes.config.newValue.generation) {
+        attention = {};
+        focus.reset();
+      }
       config = changes.config.newValue;
       update(true);
     }
   });
   chrome.runtime.onMessage.addListener((m, s, reply) => {
+    if (m.type === "candidates") {
+      if (site !== "youtube" || paused) {
+        reply([]);
+        return;
+      }
+      reply(
+        [...records.values()]
+          .filter((r) => !r.hidden && /^\/watch\?v=[\w-]{11}$/.test(r.item.link))
+          .slice(0, 100)
+          .map(({ item }) => ({
+            id: item.id,
+            text: item.text,
+            site,
+            creator: item.creator,
+            url: "https://www.youtube.com" + item.link,
+          })),
+      );
+      return;
+    }
     if (m.type === "status") {
       flush();
       reply({
@@ -286,6 +395,7 @@
       return;
     }
     update();
+    tick();
     flush();
-  }, 2000);
+  }, 1000);
 })();

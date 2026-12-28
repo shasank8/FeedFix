@@ -64,8 +64,24 @@ globalThis.FF = (() => {
       v = vector(tokens);
     if (/\b(snake|reptile|cobra|zoo|wildlife)\b/.test(line)) delete v._python;
     if (/\b(espresso|coffee|latte|beans)\b/.test(line)) delete v._java;
+    const latent =
+      semantic && globalThis.Semantic
+        ? Semantic.classify(
+            Object.keys(v)
+              .map((k) => k.slice(1))
+              .join(" "),
+          )
+        : {};
+    const best = Math.max(0, ...Object.values(latent));
     const scores = centers
-      .map(([k, c]) => [k, line.includes(" " + k + " ") ? 1 : semantic ? cosine(v, c) : 0])
+      .map(([k, c]) => [
+        k,
+        line.includes(" " + k + " ")
+          ? 1
+          : semantic
+            ? Math.max(cosine(v, c), latent[k] >= Math.max(0.45, best * 0.9) ? latent[k] * 0.65 : 0)
+            : 0,
+      ])
       .filter(([, n]) => n > 0)
       .sort((a, b) => b[1] - a[1]);
     const topic = scores[0]?.[0] || "other";
@@ -166,7 +182,10 @@ globalThis.FF = (() => {
     let topic = a.topic;
     const target = plan.keep.filter(([k]) => matches(a, k)).sort((a, b) => b[1] - a[1])[0];
     if (target) topic = target[0];
-    const weekend = [0, 6].includes(d.getDay()) && list(plan.weekend).some((k) => matches(a, k));
+    const timed = plan.after && matches(a, plan.after.topic);
+    const late = timed && d.toTimeString().slice(0, 5) >= plan.after.time;
+    const weekend =
+      late || ([0, 6].includes(d.getDay()) && list(plan.weekend).some((k) => matches(a, k)));
     let score = 0;
     for (const [k, n] of Object.entries(a.v))
       score += Math.max(-0.2, Math.min(0.2, p.legacy[k] || 0)) * n;
@@ -176,7 +195,10 @@ globalThis.FF = (() => {
       if (e.v) {
         const sim = cosine(a.v, e.v);
         if (sim >= 0.24) {
-          score += sim * (e.action === "more" ? 1 : -1);
+          score +=
+            sim *
+            Math.pow(0.5, Math.max(0, d.getTime() - (e.date || d.getTime())) / 2592000000) *
+            (e.action === "more" ? 1 : -1);
           if (e.action === "less") neg++;
         }
       }
@@ -206,6 +228,7 @@ globalThis.FF = (() => {
     else if (creator) reason = "Blocked creator";
     else if (plan.shorts && item.short) reason = "Shorts / Reels";
     else if (blocked) reason = "Blocked topic";
+    else if (timed && !late) reason = "Before allowed time";
     else if (!target && !weekend && a.line.trim()) {
       if (neg >= 2 && score <= -0.95) reason = "Repeated feedback";
       else if (plan.strict && plan.keep.length && score < 0.55) reason = "Outside preferred topics";

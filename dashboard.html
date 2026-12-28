@@ -9,7 +9,7 @@
   <body>
     <main>
       <header>
-        <div class="brand"><i class="logo"></i>FeedFix <small>2.0</small></div>
+        <div class="brand"><i class="logo"></i>FeedFix <small>3.0</small></div>
         <div class="row">
           <label><input type="checkbox" id="shared" /> Shared profile</label
           ><select id="profile" aria-label="Profile"></select
@@ -21,7 +21,8 @@
         </div>
       </header>
       <nav aria-label="Dashboard">
-        <button data-view="overview">Overview</button
+        <button data-view="overview">Overview</button><button data-view="discover">Discover</button
+        ><button data-view="well">Time & breaks</button
         ><button data-view="editor">My algorithm</button
         ><button data-view="history">Feedback</button
         ><button data-view="privacy">Data & privacy</button>
@@ -67,13 +68,75 @@
           focused, visible feed while filtering is active.</small
         >
       </div>
+      <div id="discover" hidden>
+        <section class="hero">
+          <div class="row">
+            <div>
+              <h1>Picked for your next session</h1>
+              <p id="sourceCount"></p>
+            </div>
+            <button id="collect">Include open YouTube tabs</button>
+          </div>
+          <small
+            >Ranked locally using your active mode. Include titles and links from open YouTube tabs
+            for this dashboard session only.</small
+          >
+        </section>
+        <div id="picks" class="grid"></div>
+      </div>
+      <div id="well" hidden class="grid">
+        <section class="hero full">
+          <small>ON THIS DEVICE</small>
+          <div class="row">
+            <h1>Time & breaks</h1>
+            <select aria-label="Reporting period" id="period">
+              <option value="1">Today</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+            </select>
+          </div>
+          <div class="metrics" id="totals"></div>
+        </section>
+        <section>
+          <h2>Daily active minutes</h2>
+          <div id="daily"></div>
+        </section>
+        <section>
+          <h2>Scroll reminder</h2>
+          <label
+            >Remind me after<select id="minutes">
+              <option value="0">Off</option>
+              <option value="1">1 minute</option>
+              <option value="5">5 minutes</option>
+              <option value="10">10 minutes</option>
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+            </select></label
+          >
+          <p>
+            Counts active scrolling in one tab. A 30-second gap between scrolls or leaving the tab
+            resets the session. Reminders never block the feed.
+          </p>
+          <div id="breakCount"></div>
+        </section>
+        <section class="full">
+          <h2>By site</h2>
+          <div id="times"></div>
+          <p>
+            Estimates overlap. Active time includes up to 60 seconds after input or while a visible
+            video plays. Playback includes previews and ads. Clip counts cover detected videos on
+            dedicated Shorts and Reels pages. Paused filtering stops measurement.
+          </p>
+        </section>
+      </div>
       <div id="editor" hidden class="grid">
         <section class="full">
-          <h2>Describe your feed</h2>
+          <h2>Feed coach</h2>
           <p>
-            Offline English commands support show, reduce, hide and allow on weekends. Check the
-            draft before saving.
+            Try “I have placements in 30 days. Prioritize DSA, Java and system design. Allow
+            entertainment after 9 PM.” Follow up with “Also hide gaming”. Review before saving.
           </p>
+          <div id="chat" role="log"></div>
           <textarea
             id="ask"
             aria-label="Feed instructions"
@@ -81,12 +144,14 @@
             placeholder="Show me 60% coding, 40% AI. Reduce gaming, hide celebrity gossip and allow some entertainment on weekends."
           ></textarea>
           <button class="soft" id="preview">Preview Custom mode</button>
-          <span id="previewNote" role="status"></span>
+          <button id="restart">New conversation</button><span id="previewNote" role="status"></span>
         </section>
         <section>
           <h2>Topic priorities</h2>
           <label>Editing mode<select id="mode"></select></label>
           <p>Changing modes loads its saved settings. Save drafts before switching.</p>
+          <div id="timed"></div>
+          <button id="clearTime" hidden>Remove time limit</button>
           <div id="weights"></div>
           <div class="row"><button id="add">+ Topic</button><b id="sum"></b></div>
           <p>Percentages guide relative relevance. Actual availability varies.</p>
@@ -161,8 +226,12 @@
       </section>
       <div id="notice" role="status"></div>
     </main>
+    <script src="vectors.js"></script>
+    <script src="semantic.js"></script>
+    <script src="coach.js"></script>
     <script src="model.js"></script>
     <script src="ui.js"></script>
+    <script src="discover.js"></script>
     <script src="dashboard.js"></script>
   </body>
 </html>

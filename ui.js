@@ -20,4 +20,4 @@ const duration = (ms) => {
 const siteName = (x) => (x === "youtube" ? "YouTube" : x[0].toUpperCase() + x.slice(1));
 const options = (el, values) =>
   el.replaceChildren(...values.map((x) => new Option(siteName(x), x)));
-const total = (rows, key) => rows.reduce((n, r) => n + r[key], 0);
+const total = (rows, key) => rows.reduce((n, r) => n + (r[key] || 0), 0);

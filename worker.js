@@ -13,7 +13,7 @@ async function handle(m) {
     case "read":
       return c;
     case "settings":
-      for (const k of ["shared", "enabled", "pause", "theme"])
+      for (const k of ["shared", "enabled", "pause", "theme", "breakMinutes"])
         if (k in m.values) c[k] = m.values[k];
       break;
     case "plan":
@@ -42,7 +42,9 @@ async function handle(m) {
       break;
     case "erase":
       await db.clear();
-      await db.set({ config: { ...FF.migrate(), enabled: false, generation: crypto.randomUUID() } });
+      await db.set({
+        config: { ...FF.migrate(), enabled: false, generation: crypto.randomUUID() },
+      });
       return;
     case "metrics": {
       if (!c.enabled || m.generation !== c.generation) return;
@@ -57,6 +59,9 @@ async function handle(m) {
         topics: {},
         reasons: {},
       });
+      for (const name of ["screen", "watch", "clips", "breaks"]) {
+        row[name] = (row[name] || 0) + Math.max(0, Math.min(60000, m.attention?.[name] || 0));
+      }
       row.ms += Math.max(0, Math.min(60000, m.ms || 0));
       for (const { topic, reason, aligned } of m.items || []) {
         row.seen++;

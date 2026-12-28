@@ -1,3 +1,5 @@
+let conversation = null,
+  after = null;
 let c,
   profile,
   rules,
@@ -25,6 +27,8 @@ function show(id) {
     b.setAttribute("aria-pressed", String(id === b.dataset.view));
   });
   if (id === "history") historyRows();
+  if (id === "discover") renderPicks();
+  if (id === "well") wellbeing();
   if (id === "overview") stats();
 }
 function chart(id, entries, suffix = "") {
@@ -182,6 +186,9 @@ function renderRules() {
   });
 }
 function loadMode(m, plan = c.profiles[profile].plans[m]) {
+  after = plan.after || null;
+  $("timed").textContent = after ? "Allow " + after.topic + " after " + after.time : "";
+  $("clearTime").hidden = !after;
   mode = m;
   $("mode").value = m;
   $("scheduleMode").value = m;
@@ -192,6 +199,9 @@ function loadMode(m, plan = c.profiles[profile].plans[m]) {
   $("draft").textContent = "Editing " + m + " · " + profile + " profile";
 }
 function load() {
+  conversation = null;
+  $("chat").replaceChildren();
+  candidates = [];
   $("shared").checked = c.shared;
   $("theme").value = c.theme;
   theme(c.theme);
@@ -206,8 +216,15 @@ function load() {
   renderRules();
   historyRows();
   stats();
+  if (view === "discover") renderPicks();
+  if (view === "well") wellbeing();
 }
 function validPlan(plan) {
+  if (
+    plan.after &&
+    (!/^([01]\d|2[0-3]):[0-5]\d$/.test(plan.after.time) || typeof plan.after.topic !== "string")
+  )
+    return false;
   return (
     Array.isArray(plan.keep) &&
     plan.keep.length <= 40 &&
@@ -247,9 +264,26 @@ $("schedule").onclick = () => {
   rules.push(r);
   renderRules();
 };
+$("restart").onclick = () => {
+  load();
+  $("ask").value = "";
+  $("previewNote").textContent = "";
+};
+$("clearTime").onclick = () => {
+  after = null;
+  $("timed").textContent = "";
+  $("clearTime").hidden = true;
+};
 $("preview").onclick = () => {
   if (!$("ask").value.trim()) return notice("Enter a request first.");
-  const { plan, notes, rule } = FF.assistant($("ask").value);
+  if (conversation?.rule) rules = rules.filter((r) => r !== conversation.rule);
+  const text = $("ask").value;
+  conversation = Coach.reply(text, conversation);
+  const { plan, rule, summary } = conversation,
+    notes = [];
+  $("chat").append(node("div", text, "request"), node("div", summary, "reply"));
+  $("ask").value = "";
+  renderRules();
   loadMode("Custom", plan);
   if (rule) {
     if (validRule(rule)) {
@@ -269,11 +303,13 @@ $("apply").onclick = async () => {
     ]),
   };
   for (const k of keys) plan[k] = $(k).type === "checkbox" ? $(k).checked : $(k).value;
+  if (after) plan.after = after;
   if (!validPlan(plan))
     return notice(
       "Use unique topics with positive whole percentages totaling 100, or remove all topics.",
     );
   await send({ type: "plan", profile, mode, plan, base: $("base").value, schedule: rules });
+  conversation = null;
   $("previewNote").textContent = "";
   notice("Saved " + mode + " · Default is " + $("base").value);
 };
@@ -364,6 +400,56 @@ send({ type: "read" }).then((data) => {
       theme(c.theme);
       historyRows();
     }
+    if (view === "well") wellbeing();
     if (view === "overview") stats();
   });
 });
+$("collect").onclick = gather;
+$("minutes").onchange = (e) =>
+  send({ type: "settings", values: { breakMinutes: Number(e.target.value) } });
+$("period").onchange = () => wellbeing();
+async function wellbeing() {
+  $("minutes").value = String(c.breakMinutes ?? 10);
+  const { stats = {} } = await chrome.storage.local.get("stats");
+  const begin = new Date();
+  begin.setDate(begin.getDate() + 1 - Number($("period").value));
+  const days = Object.entries(stats).filter(([d]) => d >= FF.dateKey(begin));
+  const rows = days.flatMap(([, v]) => Object.values(v));
+  $("totals").replaceChildren();
+  for (const [k, name] of [
+    ["screen", "Active"],
+    ["watch", "Video playing"],
+    ["ms", "Scrolling"],
+    ["clips", "Short clips"],
+  ]) {
+    const box = node("div");
+    box.append(
+      node("small", name),
+      node("strong", k === "clips" ? String(total(rows, k)) : duration(total(rows, k))),
+    );
+    $("totals").append(box);
+  }
+  chart(
+    "daily",
+    days.map(([d, r]) => [d, (total(Object.values(r), "screen") / 60000).toFixed(1)]),
+  );
+  $("times").replaceChildren();
+  for (const site of FF.sites) {
+    const r = days.map(([, v]) => v[site]).filter(Boolean);
+    const line = node("div", "", "row entry");
+    line.append(
+      node("b", siteName(site)),
+      node(
+        "span",
+        "Active " +
+          duration(total(r, "screen")) +
+          " · Video " +
+          duration(total(r, "watch")) +
+          " · Scroll " +
+          duration(total(r, "ms")),
+      ),
+    );
+    $("times").append(line);
+  }
+  $("breakCount").textContent = total(rows, "breaks") + " reminders shown in this period";
+}

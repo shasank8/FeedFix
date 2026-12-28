@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "FeedFix — Your Feed, Your Algorithm",
-  "version": "2.0.0",
-  "version_name": "2.0.0",
+  "version": "3.0.0",
+  "version_name": "3.0.0",
   "description": "Choose topics, schedule focus modes and track scrolling across three feeds. All processing stays local.",
   "permissions": ["storage", "activeTab"],
   "background": { "service_worker": "worker.js" },
@@ -16,6 +16,9 @@
         "https://www.facebook.com/*"
       ],
       "js": [
+        "vectors.js",
+        "semantic.js",
+        "attention.js",
         "model.js",
         "adapters/youtube.js",
         "adapters/instagram.js",

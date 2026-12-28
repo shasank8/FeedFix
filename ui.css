@@ -295,3 +295,60 @@ section,
     padding: 6px 8px;
   }
 }
+#picks {
+  margin-top: 16px;
+}
+#picks section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+#picks a {
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 18px;
+  text-decoration: none;
+  flex: 1;
+}
+#picks a:hover {
+  text-decoration: underline;
+}
+.tag,
+.reply,
+.request {
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--accent);
+  padding: 8px 12px;
+}
+.tag {
+  font-size: 12px;
+}
+.request,
+.reply {
+  width: fit-content;
+  max-width: 85%;
+  margin: 9px 0;
+}
+.request {
+  margin-left: auto;
+  background: #103e38;
+  color: white;
+}
+#period {
+  color: var(--ink);
+}
+#previewNote {
+  display: block;
+  margin-top: 8px;
+}
+#well .metrics strong {
+  font-size: clamp(16px, 2vw, 25px);
+}
+.popup footer {
+  margin-top: 14px;
+}
+.popup .row small {
+  font-size: 12px;
+}
