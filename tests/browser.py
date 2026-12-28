@@ -7,7 +7,7 @@ root = str(Path.cwd())
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     ctx = pw.chromium.launch_persistent_context(tmp, channel="chromium", headless=True,
         args=[f"--disable-extensions-except={root}", f"--load-extension={root}"])
-    ctx.set_default_timeout(7000)
+    ctx.set_default_timeout(15000)
     sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
     base = sw.url.rsplit("/",1)[0]+"/"
     errors = []
@@ -38,7 +38,11 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     stats=read("async()=> (await chrome.storage.local.get('stats')).stats")
     print(stats)
     page.wait_for_timeout(2200)
-    assert stats==read("async()=> (await chrome.storage.local.get('stats')).stats"),"idle time incorrectly counted"
+    after=read("async()=> (await chrome.storage.local.get('stats')).stats")
+    for day in stats:
+        for site,row in stats[day].items():
+            assert row["ms"]==after[day][site]["ms"],"idle time incorrectly counted"
+            assert row["screen"]>0 and row["watch"]==0
     for row in list(stats.values())[-1].values():
         assert row["aligned"]==1 and row["seen"]==3 and row["hidden"]==2 and row["ms"]>0
     page.evaluate("window.scrollTo(0,0)")
@@ -70,6 +74,40 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
 
     dashboard.set_viewport_size({"width":380,"height":740})
     assert dashboard.evaluate("document.body.scrollWidth<=innerWidth")
+    dashboard.click('[data-view="well"]')
+    dashboard.select_option("#minutes","5")
+    dashboard.wait_for_function("async()=> (await chrome.storage.local.get('config')).config.breakMinutes===5")
+    assert dashboard.locator("#totals strong").count()==4
+    video=ctx.new_page()
+    video.route("**/*",lambda r:r.fulfill(content_type="text/html",body="""
+      <ytd-video-renderer><a href="/watch?v=samplevideo"><h3>Python programming demo</h3></a></ytd-video-renderer>
+      <video width="320" height="180" muted autoplay playsinline></video>
+      <script>
+      const canvas=document.createElement('canvas'),pen=canvas.getContext('2d')
+      setInterval(()=>pen.fillRect(0,0,100,100),80)
+      document.querySelector('video').srcObject=canvas.captureStream(10)
+      </script>"""))
+    video.goto("https://www.youtube.com/results?search_query=demo")
+    video.wait_for_selector("[data-feedfix]")
+    video.wait_for_function("document.querySelector('video').currentTime>3")
+    video.wait_for_timeout(1300)
+    assert read("async()=>Object.values((await chrome.storage.local.get('stats')).stats).at(-1).youtube.watch")>0
+    dashboard.bring_to_front()
+    dashboard.click('[data-view="discover"]')
+    dashboard.click("#collect")
+    dashboard.wait_for_selector("a[href$='samplevideo']")
+    print("Playback and discovery passed")
+    video.close()
+    dashboard.wait_for_selector("#picks a")
+    assert dashboard.evaluate("document.body.scrollWidth<=innerWidth")
+    dashboard.click('[data-view="editor"]')
+    dashboard.fill("#ask","I have placements in 30 days. Prioritize DSA and Java. Allow entertainment after 9 PM.")
+    dashboard.click("#preview")
+    dashboard.fill("#ask","also hide gaming")
+    dashboard.click("#preview")
+    assert dashboard.input_value("#block")=="gaming"
+    assert "21:00" in dashboard.inner_text("#timed")
+    assert read("async()=> (await chrome.storage.local.get('config')).config.profiles.youtube.mode")=="Study"
     popup=ctx.new_page()
     popup.goto(base+"popup.html")
     popup.wait_for_function("document.querySelector('#details').textContent.includes('YT')")

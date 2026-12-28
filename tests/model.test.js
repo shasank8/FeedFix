@@ -1,3 +1,5 @@
+require("../vectors");
+require("../semantic");
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   f = require("../model");

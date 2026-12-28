@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0 · development branch
+
+- Added an offline word embedding model, limited multilingual terms and a 30-day half-life for similarity feedback.
+- Added a multi-turn English preference editor with relative date ranges and a daily time gate.
+- Added today, week and month views for focused-screen, scroll and playback estimates, short-clip counts and dismissible reminders.
+- Added a local Discover view with optional open-tab video collection, duplicate removal and topic diversity.
+- No additional Chrome permissions. Existing v2 settings remain usable under the same extension ID.
+
 ## 2.0.0
 
 - Replaced v1 shared, one-click word scoring with a local topic classifier, cosine similarity, weighted targets, confidence indicators and reversible history. One negative vote lowers relevance without hiding related posts on its own.
