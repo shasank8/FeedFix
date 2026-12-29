@@ -1,10 +1,26 @@
 # FeedFix · Your Feed, Your Algorithm
 
-**2.0.0 for desktop Chrome** · [Previous v1 release](https://github.com/shasank8/FeedFix/releases/tag/v1.0.0) · [Changes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Architecture and tests](ARCHITECTURE.md)
+**Desktop Chrome** · [Latest release](https://github.com/shasank8/FeedFix/releases/latest) · [Compare versions](#compare-feedfix-versions) · [Changes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Architecture and tests](ARCHITECTURE.md)
 
 You open YouTube for a data structures lecture. Your home page still reflects last weekend's cricket matches and music. How can you focus on today's goal without spending the next hour training three different recommendation systems?
 
 FeedFix filters posts already loaded in your browser. You can set priorities, give feedback, schedule study sessions and check your scrolling time. The websites still choose what to recommend. FeedFix never likes, follows, comments or plays videos for you.
+
+## Compare FeedFix versions
+
+**Choose v3** for playback estimates, scroll reminders and personalized discovery. **V2** introduced schedules and reversible feedback. **V1** is the original lightweight filter.
+
+| Feature | [v1.0.0](https://github.com/shasank8/FeedFix/releases/tag/v1.0.0) | [v2.0.0](https://github.com/shasank8/FeedFix/releases/tag/v2.0.0) | [v3.0.0](https://github.com/shasank8/FeedFix/releases/tag/v3.0.0) |
+| --- | --- | --- | --- |
+| Topic matching | Keywords and synonyms | Context clues and topic similarity | Adds local word embeddings and selected Hindi and Telugu terms |
+| “Less like this” | One click can hide related posts | One click lowers relevance. Repeated feedback can hide similar posts | Same gradual behavior. Votes lose half their influence every 30 days |
+| Post controls | Show hidden posts or reset learning | Hide one post, block a creator or topic, always show, undo | Same controls as v2. Explicit blocks stay in effect |
+| Profiles and priorities | One shared topic list | Shared or per-site profiles, percentage targets and six scheduled modes | Same profiles and modes, plus relative date ranges and topic time limits |
+| Preference assistant | Manual topic entry | Preview an English instruction before saving | Refine the draft with follow-up instructions |
+| Time tracking | No timer | Estimated scroll time by site | Adds active time, video playback, short-clip counts and scroll reminders |
+| Discovery | Filters existing posts | Can also reorder supported YouTube home cards | Adds a ranked resource library and optional video picks from open YouTube tabs |
+
+All three versions run locally in desktop Chrome. The current `main` branch contains v2 extension code. [Download the v3 ZIP](https://github.com/shasank8/FeedFix/releases/download/v3.0.0/FeedFix-v3.0.0.zip) for the latest release.
 
 ## Contributors
 
@@ -15,10 +31,10 @@ FeedFix filters posts already loaded in your browser. You can set priorities, gi
 
 ChatGPT is credited here and in Git commit metadata. It has no linked GitHub contributor account in this project.
 
-## Install FeedFix v2
+## Install FeedFix
 
-1. [Download the v2 release ZIP](https://github.com/shasank8/FeedFix/releases/download/v2.0.0/FeedFix-v2.0.0.zip) and extract it.
-2. Use a separate Chrome profile or disable v1 before loading v2. Two copies can place duplicate controls on a page.
+1. [Download the v3 release ZIP](https://github.com/shasank8/FeedFix/releases/download/v3.0.0/FeedFix-v3.0.0.zip) and extract it.
+2. Use a separate Chrome profile or disable older copies before loading v3. Two copies can place duplicate controls on a page.
 3. Visit `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the extracted folder containing `manifest.json`. Leave this folder in place.
 4. Pin FeedFix from the Extensions menu and refresh open feed tabs. Start with [YouTube](https://www.youtube.com/).
 5. Scroll for a few seconds and click the extension icon. **Scroll time today** appears at the bottom, including a site breakdown. Counters can take a few seconds to update.
